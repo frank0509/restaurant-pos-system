@@ -1,6 +1,9 @@
+.git
+.env
 venv/
 __pycache__/
 *.pyc
+data/
+docs/
 orders.db
 system.log
-static/

@@ -2,6 +2,18 @@
 
 這是一個具備現代化 UI、即時通訊與 Docker 容器化部署的餐廳點餐解決方案。專為解決傳統餐廳漏單、點餐效率低落以及硬體綁定等痛點而設計，具備從前端點餐、後端 API 處理到廚房端 WebSocket 即時推播的完整生態鏈。
 
+![Python](https://img.shields.io/badge/Python-3.10-3776AB?logo=python&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+
+[功能](#-核心亮點功能-core-features) ・ [快速啟動](#-快速啟動-quick-start) ・ [API](#-api-介面文件-api-endpoints) ・ [完整實作畫面](docs/demo.pdf)
+
+## 📸 實作畫面
+
+| 顧客點餐 | 點餐明細 |
+|:---:|:---:|
+| ![顧客點餐](docs/images/order.png) | ![點餐明細](docs/images/cart.png) |
+| **廚房看板** | **營業報表** |
+| ![廚房看板](docs/images/kitchen.png) | ![營業報表](docs/images/report.png) |
+
 ---
 
 ## 🔄 系統架構與業務流程 (System Architecture & Flow)
@@ -18,7 +30,7 @@ graph LR
     end
 
     DB[("🗄️ SQLite orders.db")]
-    Disk["📁 實體圖檔 static/"]
+    Disk["📁 QR 圖檔 data/qr/"]
 
     Customer["📱 顧客手機"] -- "1. 掃碼點餐" --> API
     API -- "2. 寫入訂單" --> DB
@@ -58,7 +70,7 @@ sequenceDiagram
 
 * **📱 掃碼點餐 (Mobile-First UI)：** 顧客掃描桌號 QR Code 即可進入網頁點餐，支援購物車增減、歷史餐點累計與即時總額計算，無須下載 App。
 * **👨‍🍳 廚房即時看板 (KDS - Kitchen Display System)：** 透過 WebSocket 達成零延遲的訂單推播。具備「待接單 / 製作中 / 出餐完成」的 Kanban 狀態流轉，新訂單自動置頂，並內建斷線自動重連機制。
-* **🛡️ 動態 Token 安全防護：** 每個 QR Code 皆綁定 2 小時有效期的動態加密 Token，防範惡意重複掃碼下單或外部 API 攻擊。
+* **🛡️ 動態 Token 安全防護：** 每個 QR Code 皆綁定 2 小時有效期的隨機 Token，過期後即無法下單；金額由後端依菜單計算，廚房端需密碼登入。
 * **📊 營業報表系統：** 支援依「日期」動態篩選歷史訂單明細，並自動加總計算當日總營收，協助餐廳進行財務對帳。
 * **🧹 背景垃圾回收 (GC Task)：** 內建 Asyncio 背景非同步任務，每 10 分鐘自動巡視並清理過期 QR Code 實體圖檔與廢棄 Token，確保伺服器硬碟空間不被佔滿。
 
@@ -104,40 +116,38 @@ sequenceDiagram
 
 ## 🚀 快速啟動 (Quick Start)
 
-### 1. 透過 Docker 一鍵部署 (推薦，Production-Ready)
-請確保本機已安裝 Docker Desktop，接著在專案根目錄執行：
-```bash
-docker-compose up -d --build
-```
-> 系統啟動後，廚房看板將運行於：`http://localhost:8000/kitchen`
+需先安裝 Docker Desktop。
 
-### 2. 產生桌號 QR Code
-進入 Docker 容器內部執行條碼生成腳本：
 ```bash
-docker exec -it fastapi_order_system python generate_qr.py
+git clone https://github.com/frank0509/restaurant-pos-system.git
+cd restaurant-pos-system
+cp .env.example .env      # 填入 KITCHEN_PASSWORD 和 BASE_URL
+docker compose up -d --build
+docker exec -it order_system_app python -m scripts.generate_qr
 ```
-> 提示：產生的圖片會透過 Volume 掛載，自動同步至本機的 `static/` 資料夾中。
 
-### 3. 系統日誌追蹤 (Logging)
-系統會自動將日誌寫入 `system.log` (支援日誌輪替機制)。如需即時查看背景清理任務或 API 請求狀態，可使用：
-```bash
-docker logs -f fastapi_order_system
-```
+* 廚房看板：`http://localhost:8000/kitchen` (帳號任意，密碼為 `KITCHEN_PASSWORD`)
+* QR Code 圖片：`data/qr/`
+* 即時日誌：`docker logs -f order_system_app`
+* 修改菜單：編輯 `app/menu.py` 後重新執行 `docker compose up -d --build`
+
+> ⚠️ 本系統使用 HTTP，適合店內區網。要開放到網際網路前，請先加上 HTTPS。
 
 ---
 
 ## 📁 專案架構 (Project Structure)
+
 ```text
-/
-├── main.py                # 系統進入點與 API/WebSocket 路由
-├── models.py              # 資料庫 Schema 與 ORM 模型定義
-├── database.py            # 資料庫連線引擎配置
-├── generate_qr.py         # 動態加密 QR Code 生成腳本
-├── requirements.txt       # Python 依賴套件清單
-├── Dockerfile             # 容器建置藍圖
-├── docker-compose.yml     # 服務編排與 Volume 掛載設定
-├── templates/             # 前端 HTML 介面
-│   ├── customer.html      # 顧客點餐端 UI
-│   └── kitchen.html       # 廚房顯示端 UI
-└── static/                # 靜態資源 (QR Code 自動生成存放處)
+├── app/
+│   ├── main.py          # API 與 WebSocket 路由
+│   ├── menu.py          # 菜單與價格
+│   ├── models.py        # ORM 資料模型
+│   ├── database.py      # 資料庫連線
+│   ├── templates/       # HTML
+│   └── static/          # CSS / JavaScript
+├── scripts/generate_qr.py
+├── docs/                # 實作畫面
+├── data/                # 執行時產生 (不上傳)
+├── Dockerfile
+└── docker-compose.yml
 ```

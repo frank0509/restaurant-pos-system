@@ -1,9 +1,13 @@
+from pathlib import Path
 from sqlalchemy import create_engine
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+DATA_DIR.mkdir(exist_ok=True)
+
 # 1. 設定資料庫位置：這裡使用輕量級的 SQLite，檔案會自動生成在專案目錄下
-SQLALCHEMY_DATABASE_URL = "sqlite:///./orders.db"
+SQLALCHEMY_DATABASE_URL = f"sqlite:///{DATA_DIR / 'orders.db'}"
 
 # 2. 建立資料庫引擎 (Engine)
 # check_same_thread=False 是 SQLite 特有設定，允許 FastAPI 的非同步多執行緒存取

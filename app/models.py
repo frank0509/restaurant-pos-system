@@ -1,6 +1,8 @@
 from sqlalchemy import Column, Integer, String, DateTime
 import datetime
-from database import Base
+from .database import Base
+
+TOKEN_LIFETIME = datetime.timedelta(hours=2)
 
 class OrderRecord(Base):
     __tablename__ = "orders"

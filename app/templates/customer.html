@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>饗宴點餐系統</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <link href="/static/css/customer.css" rel="stylesheet">
+</head>
+<body data-bs-spy="scroll" data-bs-target="#category-nav" data-table-id="{{ table_id }}" data-token="{{ token }}">
+    
+    <header class="header-bg text-center">
+        <h2 class="fw-bolder mb-1">桌號：<span class="text-warning">{{ table_id }}</span></h2>
+        <div class="overflow-auto mt-2" style="white-space: nowrap; padding-bottom: 5px;" id="category-nav">
+            <ul class="nav nav-pills d-inline-flex px-2" id="nav-list"></ul>
+        </div>
+    </header>
+
+    <div class="container mt-3" id="menu-container"></div>
+
+    <div class="cart-bar" data-bs-toggle="offcanvas" data-bs-target="#cartOffcanvas">
+        <div class="d-flex align-items-center">
+            <div class="position-relative me-3">
+                <span style="font-size: 2rem;">🛒</span>
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="cart-badge">0</span>
+            </div>
+            <span class="h5 fw-bold mb-0 text-dark">明細與購物車</span>
+        </div>
+        <div class="h5 fw-bold mb-0 text-danger">本桌累計: $<span id="total-accumulated">0</span></div>
+    </div>
+
+    <div class="offcanvas offcanvas-bottom" tabindex="-1" id="cartOffcanvas" style="height: 75vh; border-radius: 20px 20px 0 0;">
+        <div class="offcanvas-header border-bottom">
+            <h5 class="offcanvas-title fw-bold">📝 您的點餐明細</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+        </div>
+        <div class="offcanvas-body">
+            <div id="submitted-box" class="submitted-box d-none">
+                <h6 class="fw-bold text-success mb-2">✅ 已送出 (製作中/已上菜)</h6>
+                <div id="submitted-list" class="mb-2 text-dark small"></div>
+                <div class="text-end fw-bold text-success">已送出總計: $<span id="submitted-total">0</span></div>
+            </div>
+
+            <h6 class="fw-bold text-danger mb-3">🛒 本次新增餐點</h6>
+            <div id="cart-items-container">
+                <div class="text-center text-muted mt-4">還沒有選擇新餐點喔！</div>
+            </div>
+        </div>
+        <div class="offcanvas-footer p-3 border-top bg-light">
+            <div class="d-flex justify-content-between mb-2">
+                <span class="text-muted">已送出金額</span>
+                <span class="text-muted">$<span id="footer-submitted">0</span></span>
+            </div>
+            <div class="d-flex justify-content-between mb-3 px-2">
+                <span class="h5 fw-bold text-dark">本次新增金額</span>
+                <span class="h4 fw-bold text-danger">$<span id="cart-total-modal">0</span></span>
+            </div>
+            <button class="btn btn-danger w-100 py-3 fw-bold fs-5 rounded-pill shadow-sm" onclick="submitOrder()" id="submit-btn">✅ 確認無誤，送出訂單</button>
+        </div>
+    </div>
+
+    <script id="menu-data" type="application/json">{{ menu | tojson }}</script>
+    <script src="/static/js/customer.js"></script>
+</body>
+</html>

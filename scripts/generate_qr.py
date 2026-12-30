@@ -1,29 +1,29 @@
 import qrcode
 import os
-import uuid
+import secrets
 import datetime
-from database import SessionLocal, engine
-import models
+import re
+from app.database import DATA_DIR, SessionLocal, engine
+from app import models
 
 # 確保資料表結構已經建立在資料庫中
 models.Base.metadata.create_all(bind=engine)
 
-# ⚠️ 注意：這裡一定要換成你電腦(本機)的真實 IPv4 位址
-MY_IP = "192.168.1.109" 
-PORT = "8000"
+# 手機要連到的位址，請在 .env 設定成這台電腦的區網 IPv4
+BASE_URL = os.environ.get("BASE_URL", "http://localhost:8000")
 
 def generate_for_table():
     db = SessionLocal() # 開啟資料庫連線
     
     # 1. 透過終端機讓使用者輸入要開的桌號
     table = input("👉 請輸入要開啟的桌號 (例如 A1, B2): ").strip()
-    if not table:
-        print("❌ 桌號不能為空！")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,10}", table):
+        print("❌ 桌號只能使用英數字、- 或 _ (最多 10 字)")
         return
 
     # 2. 生成安全憑證 (Token) 與過期時間
-    token = str(uuid.uuid4())[:8] # 利用 uuid 產生隨機亂碼，取前 8 碼即可
-    expiry = datetime.datetime.now() + datetime.timedelta(hours=2) # 設定時效為 2 小時後
+    token = secrets.token_urlsafe(16)
+    expiry = datetime.datetime.now() + models.TOKEN_LIFETIME # 設定時效為 2 小時後
 
     # 3. 清除該桌「舊的」Token，確保一桌只有一個有效的 QR Code
     db.query(models.ActiveToken).filter(models.ActiveToken.table_id == table).delete()
@@ -34,14 +34,14 @@ def generate_for_table():
     db.commit()
 
     # 5. 組合出帶有參數的專屬網址 (例如: http://192.168.1.100:8000/order/A1?token=abcd1234)
-    url = f"http://{MY_IP}:{PORT}/order/{table}?token={token}"
+    url = f"{BASE_URL}/order/{table}?token={token}"
 
-    # 6. 確認 static 資料夾存在，並生成圖片
-    if not os.path.exists("static"): 
-        os.makedirs("static")
+    # 6. 確認資料夾存在，並生成圖片
+    qr_dir = DATA_DIR / "qr"
+    qr_dir.mkdir(exist_ok=True)
         
     img = qrcode.make(url)
-    filename = f"static/qr_{table}.png"
+    filename = qr_dir / f"qr_{table}.png"
     img.save(filename)
 
     # 印出成功訊息
